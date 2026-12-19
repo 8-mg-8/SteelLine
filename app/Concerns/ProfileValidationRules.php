@@ -14,13 +14,16 @@ trait ProfileValidationRules
      *
      * @return array<string, array<int, Unique|ValidationRule|array<mixed>|string>>
      */
-    protected function profileRules(?int $userId = null): array
-    {
-        return [
-            'name' => $this->nameRules(),
-            'email' => $this->emailRules($userId),
-        ];
-    }
+  protected function profileRules(?int $userId = null): array
+{
+    return [
+        'lastname' => $this->nameRules(),
+        'name' => $this->nameRules(),
+        'middlename' => ['nullable', 'string', 'max:255'],
+        'tel' => ['required', 'string', 'regex:/^\+?[0-9\s\-()]{10,20}$/'],
+        'email' => $this->emailRules($userId),
+    ];
+}
 
     /**
      * Get the validation rules used to validate user names.
