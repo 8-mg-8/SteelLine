@@ -1,8 +1,11 @@
 <?php
 
+use App\Models\Equipment;
 use App\Models\Repair;
 use App\Models\Status;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -14,30 +17,58 @@ new #[Title('Заявка на ремонт')] class extends Component {
     public string $date = '';
     public string $description = '';
 
+    public function updatedWorkshop(): void
+    {
+        $this->equipment = '';
+        $this->inventory = '';
+    }
+
+    public function updatedEquipment(string $value): void
+    {
+        $item = Equipment::where('workshop', $this->workshop)
+            ->where('name', $value)
+            ->first();
+
+        if ($item) {
+            $this->inventory = $item->inventory;
+        }
+    }
+
+    #[Computed]
+    public function availableEquipment()
+    {
+        if ($this->workshop === '') {
+            return collect();
+        }
+
+        return Equipment::where('workshop', $this->workshop)->get();
+    }
+
     protected function rules(): array
-{
-    return [
-        'workshop' => ['required', Rule::in(Repair::WORKSHOPS)],
-        'equipment' => ['required', Rule::in(Repair::EQUIPMENT)],
-        'inventory' => ['required', 'regex:/^\d{6}$/'],
-        'priority' => ['required', Rule::in(Repair::PRIORITIES)],
-        'date' => ['required', 'date', 'after_or_equal:today'],
-        'description' => ['required', 'string', 'min:10', 'max:1000'],
-    ];
-}
+    {
+        return [
+            'workshop' => ['required', Rule::in(Repair::WORKSHOPS)],
+            'equipment' => [
+                'required',
+                Rule::exists('equipment', 'name')->where('workshop', $this->workshop),
+            ],
+            'inventory' => ['required', 'regex:/^\d{6}$/'],
+            'priority' => ['required', Rule::in(Repair::PRIORITIES)],
+            'date' => ['required', 'date', 'after_or_equal:today'],
+            'description' => ['required', 'string', 'min:10', 'max:1000'],
+        ];
+    }
 
     public function save(): void
     {
         $data = $this->validate();
         $data['status_id'] = Status::where('title', Status::NEW)->value('id');
 
-
         Auth::user()->repairs()->create($data);
 
         session()->flash('success', 'Заявка на ремонт принята. Статус — «новая».');
         $this->redirectRoute('repairs.index', navigate: true);
     }
-
 };
 ?>
 
@@ -46,15 +77,23 @@ new #[Title('Заявка на ремонт')] class extends Component {
     <flux:subheading class="mb-6">Заполните форму для подачи заявки на ремонт оборудования.</flux:subheading>
 
     <form wire:submit="save" class="grid gap-6 sm:grid-cols-2">
-        <flux:select wire:model="workshop" label="Цех" placeholder="Выберите цех" required>
+        <flux:select wire:model.live="workshop" label="Цех" placeholder="Выберите цех" required>
             @foreach (Repair::WORKSHOPS as $item)
                 <flux:select.option :value="$item">{{ $item }}</flux:select.option>
             @endforeach
         </flux:select>
 
-        <flux:select wire:model="equipment" label="Оборудование" placeholder="Выберите оборудование" required>
-            @foreach (Repair::EQUIPMENT as $item)
-                <flux:select.option :value="$item">{{ $item }}</flux:select.option>
+        <flux:select
+            wire:model.live="equipment"
+            label="Оборудование"
+            :placeholder="$workshop ? 'Выберите оборудование' : 'Сначала выберите цех'"
+            :disabled="$workshop === ''"
+            required
+        >
+            @foreach ($this->availableEquipment as $item)
+                <flux:select.option :value="$item->name">
+                    {{ $item->name }} (инв. № {{ $item->inventory }})
+                </flux:select.option>
             @endforeach
         </flux:select>
 

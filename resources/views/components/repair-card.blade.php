@@ -42,6 +42,11 @@
             <dt class="text-zinc-500">Комментарий механика</dt>
             <dd class="break-words">{{ $repair->comment }}</dd>
         @endif
+
+        @if ($repair->updatedBy)
+            <dt class="text-zinc-500">Статус обновил</dt>
+            <dd>{{ $repair->updatedBy->fullName() }} · {{ $repair->updated_at->format('d.m.Y H:i') }}</dd>
+        @endif
     </dl>
 
     {{ $actions ?? '' }}

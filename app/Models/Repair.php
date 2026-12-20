@@ -6,24 +6,37 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['workshop', 'equipment', 'inventory', 'priority', 'date', 'description', 'status_id', 'comment'])]
+#[Fillable(['workshop', 'equipment', 'inventory', 'priority', 'date', 'description', 'status_id', 'comment', 'updated_by'])]
 class Repair extends Model
 {
     public const WORKSHOPS = ['Доменный цех', 'Сталеплавильный цех', 'Прокатный цех', 'Литейный цех'];
     public const EQUIPMENT = ['Доменная печь', 'Конвертер', 'Прокатный стан', 'Мостовой кран', 'Ленточный конвейер'];
+
+    /** Первый приоритет выбран в форме по умолчанию */
     public const PRIORITIES = ['плановый', 'срочный', 'аварийный'];
+
     protected function casts(): array
     {
-        return ['date' => 'date'];
+        return [
+            'date' => 'date',
+        ];
     }
-      /** @return BelongsTo<User, $this> */
+
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
-      /** @return BelongsTo<User, $this> */
-      public function status(): BelongsTo
-      {
+
+    /** @return BelongsTo<Status, $this> */
+    public function status(): BelongsTo
+    {
         return $this->belongsTo(Status::class);
-      }
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function updatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
 }

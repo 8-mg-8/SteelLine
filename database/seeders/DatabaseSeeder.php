@@ -16,6 +16,18 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $items = [
+        ['workshop' => 'Доменный цех', 'name' => 'Доменная печь', 'inventory' => '001101'],
+        ['workshop' => 'Доменный цех', 'name' => 'Ленточный конвейер', 'inventory' => '010342'],
+        ['workshop' => 'Сталеплавильный цех', 'name' => 'Конвертер', 'inventory' => '002205'],
+         ['workshop' => 'Сталеплавильный цех', 'name' => 'Мостовой кран', 'inventory' => '001877'],
+        ['workshop' => 'Прокатный цех', 'name' => 'Прокатный стан', 'inventory' => '004512'],
+         ['workshop' => 'Литейный цех', 'name' => 'Мостовой кран', 'inventory' => '005910'],
+        ];
+
+        foreach ($items as $item) {
+        \App\Models\Equipment::firstOrCreate(['inventory' => $item['inventory']], $item);
+        }
         foreach(Status::TITLES as $title){
             Status::firstOrCreate(['title' => $title]);
         }

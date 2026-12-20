@@ -12,6 +12,9 @@ new #[Title('Все заявки')] class extends Component {
     /** @var array<int, string> комментарий механика по id заявки */
     public array $comments = [];
 
+    /** Фильтр по приоритету */
+    public string $priorityFilter = 'все';
+
     public function mount(): void
     {
         foreach (Repair::all() as $repair) {
@@ -22,15 +25,20 @@ new #[Title('Все заявки')] class extends Component {
 
     public function with(): array
     {
+        $repairs = Repair::with(['user', 'status', 'updatedBy'])
+            ->when($this->priorityFilter !== 'все', fn ($query) => $query->where('priority', $this->priorityFilter))
+            ->orderByRaw("CASE WHEN priority = 'аварийный' THEN 0 ELSE 1 END")
+            ->orderBy('date')
+            ->get();
+
         return [
-            'repairs' => Repair::with(['user', 'status'])->latest()->get(),
+            'repairs' => $repairs,
             'statuses' => Status::orderBy('id')->get(),
         ];
     }
 
     public function save(int $repairId): void
     {
-        // Запросы Livewire идут на /livewire/update, поэтому права проверяем и здесь
         abort_unless(auth()->user()?->isAdmin(), 403);
 
         $repair = Repair::findOrFail($repairId);
@@ -45,6 +53,7 @@ new #[Title('Все заявки')] class extends Component {
         $repair->update([
             'status_id' => $status->id,
             'comment' => trim($this->comments[$repairId] ?? '') ?: null,
+            'updated_by' => auth()->id(),
         ]);
 
         \Flux\Flux::toast(variant: 'success', text: 'Заявка №'.$repair->id.' сохранена');
@@ -52,7 +61,18 @@ new #[Title('Все заявки')] class extends Component {
 }; ?>
 
 <section class="mx-auto w-full max-w-5xl">
-    <flux:heading size="xl" level="1" class="mb-6">Все заявки на ремонт</flux:heading>
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <flux:heading size="xl" level="1">Все заявки на ремонт</flux:heading>
+
+        <div class="w-full sm:w-56">
+            <flux:select wire:model.live="priorityFilter" size="sm" aria-label="Фильтр по приоритету">
+                <flux:select.option value="все">Все приоритеты</flux:select.option>
+                @foreach (Repair::PRIORITIES as $item)
+                    <flux:select.option :value="$item">{{ $item }}</flux:select.option>
+                @endforeach
+            </flux:select>
+        </div>
+    </div>
 
     <div class="grid gap-4">
         @forelse ($repairs as $repair)
