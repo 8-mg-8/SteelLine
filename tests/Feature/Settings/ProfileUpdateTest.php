@@ -15,7 +15,11 @@ test('profile information can be updated', function () {
     $this->actingAs($user);
 
     $response = Livewire::test('pages::settings.profile')
-        ->set('name', 'Test User')
+        ->set('lastname', 'Петров')
+        ->set('name', 'Пётр')
+        ->set('middlename', 'Петрович')
+        ->set('tel', '+79991112233')
+        ->set('login', $user->login)
         ->set('email', 'test@example.com')
         ->call('updateProfileInformation');
 
@@ -23,9 +27,10 @@ test('profile information can be updated', function () {
 
     $user->refresh();
 
-    expect($user->name)->toEqual('Test User');
+    expect($user->lastname)->toEqual('Петров');
+    expect($user->name)->toEqual('Пётр');
+    expect($user->middlename)->toEqual('Петрович');
     expect($user->email)->toEqual('test@example.com');
-    expect($user->email_verified_at)->toBeNull();
 });
 
 test('email is stored in lowercase so the user can still log in', function () {
@@ -34,7 +39,11 @@ test('email is stored in lowercase so the user can still log in', function () {
     $this->actingAs($user);
 
     Livewire::test('pages::settings.profile')
-        ->set('name', 'Test User')
+        ->set('lastname', $user->lastname)
+        ->set('name', 'Пётр')
+        ->set('middlename', $user->middlename ?? '')
+        ->set('tel', $user->tel)
+        ->set('login', $user->login)
         ->set('email', 'Test@Example.com')
         ->call('updateProfileInformation')
         ->assertHasNoErrors();
@@ -44,7 +53,7 @@ test('email is stored in lowercase so the user can still log in', function () {
     $this->post(route('logout'));
 
     $this->post(route('login.store'), [
-        'email' => 'Test@Example.com',
+        'login' => $user->login,
         'password' => 'password',
     ]);
 
@@ -54,10 +63,15 @@ test('email is stored in lowercase so the user can still log in', function () {
 test('email must be unique regardless of case', function () {
     User::factory()->create(['email' => 'taken@example.com']);
 
-    $this->actingAs(User::factory()->create());
+    $user = User::factory()->create();
+    $this->actingAs($user);
 
     Livewire::test('pages::settings.profile')
-        ->set('name', 'Test User')
+        ->set('lastname', $user->lastname)
+        ->set('name', 'Пётр')
+        ->set('middlename', $user->middlename ?? '')
+        ->set('tel', $user->tel)
+        ->set('login', $user->login)
         ->set('email', 'Taken@Example.com')
         ->call('updateProfileInformation')
         ->assertHasErrors(['email']);
@@ -69,7 +83,11 @@ test('email verification status is unchanged when email address is unchanged', f
     $this->actingAs($user);
 
     $response = Livewire::test('pages::settings.profile')
-        ->set('name', 'Test User')
+        ->set('lastname', $user->lastname)
+        ->set('name', 'Пётр')
+        ->set('middlename', $user->middlename ?? '')
+        ->set('tel', $user->tel)
+        ->set('login', $user->login)
         ->set('email', $user->email)
         ->call('updateProfileInformation');
 

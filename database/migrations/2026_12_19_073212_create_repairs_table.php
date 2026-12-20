@@ -16,9 +16,9 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('status_id')->constrained()->restrictOnDelete();
              $table->string('workshop');
-              $table->string('equipment ');
+              $table->string('equipment');
             $table->string('inventory',6);
-             $table->string('priority ');
+             $table->string('priority');
             $table->date('date');
             $table->text('description');
             $table->text('comment')->nullable();
